@@ -13,7 +13,7 @@ import {
   extractSuccessData,
 } from '@/lib/auth/bff-server';
 
-const PROTECTED_PREFIXES = ['/dashboard', '/account'];
+const PROTECTED_PREFIXES = ['/dashboard', '/account', '/workouts'];
 const AUTH_ROUTES = ['/login'];
 
 function isProtectedPath(pathname: string): boolean {
@@ -148,5 +148,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/', '/login', '/dashboard/:path*', '/account/:path*'],
+  matcher: ['/', '/login', '/dashboard/:path*', '/account/:path*', '/workouts/:path*'],
 };

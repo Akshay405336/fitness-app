@@ -12,12 +12,14 @@ import { useLogout } from '../hooks/use-logout';
 interface AuthenticatedAdminShellProps {
   initialAdmin: AdminProfile;
   breadcrumbs?: BreadcrumbNode[];
+  defaultSidebarOpen?: boolean;
   children: ReactNode;
 }
 
 export function AuthenticatedAdminShell({
   initialAdmin,
-  breadcrumbs = [],
+  breadcrumbs,
+  defaultSidebarOpen = true,
   children,
 }: AuthenticatedAdminShellProps) {
   const { data: admin } = useCurrentAdmin(initialAdmin);
@@ -27,6 +29,7 @@ export function AuthenticatedAdminShell({
     <AdminLayout
       admin={admin ?? initialAdmin}
       breadcrumbs={breadcrumbs}
+      defaultSidebarOpen={defaultSidebarOpen}
       onLogout={() => logoutMutation.mutate()}
       isLoggingOut={logoutMutation.isPending}
     >

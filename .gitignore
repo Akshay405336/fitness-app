@@ -25,6 +25,10 @@ logs/
 npm-debug.log*
 pnpm-debug.log*
 
+# Local object storage
+.storage/
+apps/api/.storage/
+
 # OS & IDE
 .DS_Store
 Thumbs.db

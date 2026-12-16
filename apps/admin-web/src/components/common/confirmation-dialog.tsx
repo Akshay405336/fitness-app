@@ -1,5 +1,9 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
+import { type ReactNode } from 'react';
+
+import { FormError } from '@/components/forms/form-error';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +24,8 @@ interface ConfirmationDialogProps {
   cancelLabel?: string;
   destructive?: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  warningNote?: ReactNode;
   onConfirm: () => void | Promise<void>;
 }
 
@@ -32,30 +38,55 @@ export function ConfirmationDialog({
   cancelLabel = 'Cancel',
   destructive = false,
   isLoading = false,
+  errorMessage,
+  warningNote,
   onConfirm,
 }: ConfirmationDialogProps) {
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isLoading && !nextOpen) {
+      return;
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialogContent
+        className="max-h-[90vh] overflow-y-auto"
+        onEscapeKeyDown={(event) => {
+          if (isLoading) {
+            event.preventDefault();
+          }
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+
+        {warningNote}
+        {errorMessage ? <FormError message={errorMessage} /> : null}
+
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
+            variant={destructive ? 'destructive' : 'default'}
             disabled={isLoading}
             onClick={(event) => {
               event.preventDefault();
-              void onConfirm();
+              if (!isLoading) {
+                void onConfirm();
+              }
             }}
-            className={
-              destructive
-                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                : undefined
-            }
           >
-            {isLoading ? 'Processing...' : confirmLabel}
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                Processing...
+              </>
+            ) : (
+              confirmLabel
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

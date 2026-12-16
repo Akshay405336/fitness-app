@@ -49,16 +49,16 @@ export function AppHeader({
   const fullName = admin ? `${admin.firstName} ${admin.lastName}` : 'Administrator';
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-xs">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-14 w-full min-w-0 items-center justify-between gap-2 border-b border-border bg-card/95 px-4 backdrop-blur-xs">
+      <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
         <MobileSidebarTrigger />
         <SidebarTrigger className="hidden md:inline-flex" />
-        <div className="hidden sm:block">
+        <div className="min-w-0 truncate">
           <PageBreadcrumbs items={breadcrumbs} />
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Button
           type="button"
           variant="outline"

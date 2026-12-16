@@ -62,14 +62,14 @@ export function MultiSelectField<TFieldValues extends FieldValues>({
             description={description}
             error={fieldState.error?.message}
           >
-            <Popover>
+            <Popover modal>
               <PopoverTrigger asChild>
                 <Button
                   id={name}
                   type="button"
                   variant="outline"
                   disabled={disabled}
-                  className="min-h-9 w-full justify-between font-normal"
+                  className="min-h-9 h-auto w-full justify-between font-normal"
                 >
                   <div className="flex flex-wrap gap-1">
                     {selectedValues.length === 0 ? (
@@ -80,13 +80,15 @@ export function MultiSelectField<TFieldValues extends FieldValues>({
                         return (
                           <Badge key={val} variant="secondary" className="gap-1 text-xs">
                             <span>{match?.label ?? val}</span>
-                            <X
-                              className="h-3 w-3 cursor-pointer"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                toggleValue(val);
-                              }}
-                            />
+                            {!disabled ? (
+                              <X
+                                className="h-3 w-3 cursor-pointer"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  toggleValue(val);
+                                }}
+                              />
+                            ) : null}
                           </Badge>
                         );
                       })

@@ -4,4 +4,6 @@ dist/
 coverage/
 pnpm-lock.yaml
 apps/api/src/generated/
+apps/admin-web/next-env.d.ts
+.storage/
 *.tsbuildinfo

@@ -1,5 +1,10 @@
-import { FullPageLoading } from '@/components/feedback/full-page-loading';
+import { LoadingState } from '@/components/common/loading-state';
+import { PageContainer } from '@/components/layout/page-container';
 
 export default function DashboardLoading() {
-  return <FullPageLoading message="Loading dashboard preview..." />;
+  return (
+    <PageContainer>
+      <LoadingState rows={6} />
+    </PageContainer>
+  );
 }

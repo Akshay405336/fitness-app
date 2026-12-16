@@ -22,6 +22,7 @@ import { AppConfigModule } from '@/config/config.module';
 import { type SecurityConfig } from '@/config/security.config';
 import { AuthModule } from '@/modules/auth/auth.module';
 import { HealthModule } from '@/modules/health/health.module';
+import { WorkoutModule } from '@/modules/workout/workout.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { HealthModule } from '@/modules/health/health.module';
     }),
     AuthModule,
     HealthModule,
+    WorkoutModule,
   ],
   providers: [
     {

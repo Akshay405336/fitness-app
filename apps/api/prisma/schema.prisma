@@ -74,8 +74,10 @@ model AdminUser {
   createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sessions  AdminAuthSession[]
-  auditLogs AuthAuditLog[]
+  sessions            AdminAuthSession[]
+  auditLogs           AuthAuditLog[]
+  uploadedMediaAssets MediaAsset[]
+  workoutAuditLogs    WorkoutAuditLog[]
 
   @@index([provisioningSource, status])
   @@map("admin_users")
@@ -159,4 +161,546 @@ model AuthAuditLog {
   @@index([eventType, createdAt])
   @@index([sessionId])
   @@map("auth_audit_logs")
+}
+
+// =============================================================================
+// PHASE 3: WORKOUT MANAGEMENT & MEDIA ASSET MODELS
+// =============================================================================
+
+enum MasterDataStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum BodyRegion {
+  UPPER_BODY
+  LOWER_BODY
+  CORE
+  FULL_BODY
+}
+
+enum MuscleGroupRole {
+  PRIMARY
+  SECONDARY
+}
+
+enum WorkoutDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum WorkoutLocation {
+  HOME
+  GYM
+  OUTDOOR
+}
+
+enum ExerciseTrackingMode {
+  REPS
+  WEIGHT_AND_REPS
+  DURATION
+  DISTANCE
+  DISTANCE_AND_DURATION
+}
+
+enum ContentPublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MediaAssetKind {
+  IMAGE
+  VIDEO
+}
+
+enum MediaAssetPurpose {
+  EXERCISE_THUMBNAIL
+  EXERCISE_VIDEO
+  PACKAGE_COVER
+  PACKAGE_BANNER
+  GENERAL
+}
+
+enum WorkoutGoal {
+  STRENGTH
+  HYPERTROPHY
+  FAT_LOSS
+  ENDURANCE
+  MOBILITY
+  GENERAL_FITNESS
+  ATHLETIC_PERFORMANCE
+}
+
+enum PackageAccessType {
+  FREE
+  PREMIUM
+}
+
+enum PackageRevisionStatus {
+  DRAFT
+  PUBLISHED
+  SUPERSEDED
+}
+
+enum WorkoutDayType {
+  UNCONFIGURED
+  WORKOUT
+  REST
+  ACTIVE_RECOVERY
+  ASSESSMENT
+}
+
+enum WorkoutPhase {
+  WARM_UP
+  MAIN_WORKOUT
+  COOL_DOWN
+}
+
+model WorkoutCategory {
+  id           String           @id @default(uuid()) @db.Uuid
+  name         String           @db.VarChar(120)
+  slug         String           @unique @db.VarChar(140)
+  description  String?          @db.Text
+  displayOrder Int              @default(0) @map("display_order")
+  status       MasterDataStatus @default(ACTIVE)
+  archivedAt   DateTime?        @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  exercises        ExerciseCategory[]
+  packageRevisions WorkoutPackageRevisionCategory[]
+
+  @@index([status, displayOrder])
+  @@map("workout_categories")
+}
+
+model MuscleGroup {
+  id           String           @id @default(uuid()) @db.Uuid
+  name         String           @db.VarChar(120)
+  slug         String           @unique @db.VarChar(140)
+  bodyRegion   BodyRegion       @map("body_region")
+  description  String?          @db.Text
+  displayOrder Int              @default(0) @map("display_order")
+  status       MasterDataStatus @default(ACTIVE)
+  archivedAt   DateTime?        @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  exercises        ExerciseMuscleGroup[]
+  packageRevisions WorkoutPackageRevisionMuscleGroup[]
+
+  @@index([bodyRegion, status])
+  @@index([status, displayOrder])
+  @@map("muscle_groups")
+}
+
+model Equipment {
+  id           String           @id @default(uuid()) @db.Uuid
+  name         String           @db.VarChar(120)
+  slug         String           @unique @db.VarChar(140)
+  description  String?          @db.Text
+  displayOrder Int              @default(0) @map("display_order")
+  status       MasterDataStatus @default(ACTIVE)
+  archivedAt   DateTime?        @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  exercises ExerciseEquipment[]
+
+  @@index([status, displayOrder])
+  @@map("equipment")
+}
+
+model MediaAsset {
+  id                String            @id @default(uuid()) @db.Uuid
+  storageKey        String            @unique @map("storage_key") @db.VarChar(512)
+  provider          String            @db.VarChar(32)
+  mediaKind         MediaAssetKind    @map("media_kind")
+  purpose           MediaAssetPurpose
+  originalFileName  String            @map("original_file_name") @db.VarChar(255)
+  mimeType          String            @map("mime_type") @db.VarChar(120)
+  fileSizeBytes     Int               @map("file_size_bytes")
+  checksumSha256    String?           @map("checksum_sha256") @db.VarChar(64)
+  width             Int?
+  height            Int?
+  durationSeconds   Int?              @map("duration_seconds")
+  uploadedByAdminId String?           @map("uploaded_by_admin_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  uploadedByAdmin       AdminUser?               @relation(fields: [uploadedByAdminId], references: [id], onDelete: SetNull)
+  exerciseThumbnails    Exercise[]               @relation("ExerciseThumbnailMedia")
+  exerciseVideos        Exercise[]               @relation("ExerciseVideoMedia")
+  packageCoversDirect   WorkoutPackage[]         @relation("PackageCoverMedia")
+  packageRevisionCover  WorkoutPackageRevision[] @relation("PackageRevisionCoverMedia")
+  packageRevisionBanner WorkoutPackageRevision[] @relation("PackageRevisionBannerMedia")
+
+  @@index([mediaKind, purpose])
+  @@index([uploadedByAdminId])
+  @@map("media_assets")
+}
+
+model Exercise {
+  id                     String               @id @default(uuid()) @db.Uuid
+  exerciseCode           String               @unique @map("exercise_code") @db.VarChar(64)
+  name                   String               @db.VarChar(160)
+  slug                   String               @unique @db.VarChar(180)
+  shortDescription       String?              @map("short_description") @db.VarChar(500)
+  description            String?              @db.Text
+  categoryLabel          String?              @map("category_label") @db.VarChar(160)
+  targetMusclesLabel     String?              @map("target_muscles_label") @db.VarChar(255)
+  equipmentLabel         String?              @map("equipment_label") @db.VarChar(255)
+  focusAreas             String?              @map("focus_areas") @db.VarChar(255)
+  difficulty             WorkoutDifficulty
+  locations              WorkoutLocation[]
+  trackingMode           ExerciseTrackingMode @map("tracking_mode")
+  howToPerform           String?              @map("how_to_perform") @db.Text
+  commonMistakes         String?              @map("common_mistakes") @db.Text
+  instructions           Json                 @default("[]") @db.JsonB
+  safetyNotes            String?              @map("safety_notes") @db.Text
+  thumbnailMediaId       String?              @map("thumbnail_media_id") @db.Uuid
+  videoMediaId           String?              @map("video_media_id") @db.Uuid
+  defaultSets            Int?                 @map("default_sets")
+  defaultRepsMin         Int?                 @map("default_reps_min")
+  defaultRepsMax         Int?                 @map("default_reps_max")
+  defaultWeightKg        Decimal?             @map("default_weight_kg") @db.Decimal(8, 2)
+  defaultDurationSeconds Int?                 @map("default_duration_seconds")
+  defaultDistanceMeters  Decimal?             @map("default_distance_meters") @db.Decimal(10, 2)
+  defaultRestSeconds     Int?                 @map("default_rest_seconds")
+  defaultTempo           String?              @map("default_tempo") @db.VarChar(40)
+  status                 ContentPublishStatus @default(DRAFT)
+  version                Int                  @default(1)
+  publishedVersion       Int?                 @map("published_version")
+  publishedSnapshot      Json?                @map("published_snapshot") @db.JsonB
+  publishedAt            DateTime?            @map("published_at") @db.Timestamptz(6)
+  archivedAt             DateTime?            @map("archived_at") @db.Timestamptz(6)
+  createdAt              DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  thumbnailMedia MediaAsset? @relation("ExerciseThumbnailMedia", fields: [thumbnailMediaId], references: [id], onDelete: Restrict)
+  videoMedia     MediaAsset? @relation("ExerciseVideoMedia", fields: [videoMediaId], references: [id], onDelete: Restrict)
+
+  categories     ExerciseCategory[]
+  muscleGroups   ExerciseMuscleGroup[]
+  equipment      ExerciseEquipment[]
+  alternatives   ExerciseAlternative[] @relation("PrimaryExerciseAlternatives")
+  alternativeFor           ExerciseAlternative[]       @relation("AlternativeExerciseTarget")
+  dayAssignments           WorkoutPackageDayExercise[]
+  standaloneDayAssignments WorkoutDayExercise[]
+
+  @@index([status, difficulty])
+  @@index([trackingMode, status])
+  @@map("exercises")
+}
+
+model ExerciseCategory {
+  exerciseId String @map("exercise_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  exercise Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  category WorkoutCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([exerciseId, categoryId])
+  @@index([categoryId])
+  @@map("exercise_categories")
+}
+
+model ExerciseMuscleGroup {
+  exerciseId    String          @map("exercise_id") @db.Uuid
+  muscleGroupId String          @map("muscle_group_id") @db.Uuid
+  role          MuscleGroupRole
+
+  exercise    Exercise    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  muscleGroup MuscleGroup @relation(fields: [muscleGroupId], references: [id], onDelete: Restrict)
+
+  @@id([exerciseId, muscleGroupId])
+  @@index([muscleGroupId, role])
+  @@map("exercise_muscle_groups")
+}
+
+model ExerciseEquipment {
+  exerciseId  String @map("exercise_id") @db.Uuid
+  equipmentId String @map("equipment_id") @db.Uuid
+
+  exercise  Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+
+  @@id([exerciseId, equipmentId])
+  @@index([equipmentId])
+  @@map("exercise_equipment")
+}
+
+model ExerciseAlternative {
+  exerciseId            String  @map("exercise_id") @db.Uuid
+  alternativeExerciseId String  @map("alternative_exercise_id") @db.Uuid
+  displayOrder          Int     @default(0) @map("display_order")
+  note                  String? @db.VarChar(255)
+
+  exercise            Exercise @relation("PrimaryExerciseAlternatives", fields: [exerciseId], references: [id], onDelete: Cascade)
+  alternativeExercise Exercise @relation("AlternativeExerciseTarget", fields: [alternativeExerciseId], references: [id], onDelete: Restrict)
+
+  @@id([exerciseId, alternativeExerciseId])
+  @@index([alternativeExerciseId])
+  @@map("exercise_alternatives")
+}
+
+model WorkoutPackage {
+  id                         String               @id @default(uuid()) @db.Uuid
+  packageCode                String               @unique @map("package_code") @db.VarChar(64)
+  slug                       String               @unique @db.VarChar(180)
+  name                       String?              @db.VarChar(180)
+  description                String?              @db.Text
+  coverMediaId               String?              @map("cover_media_id") @db.Uuid
+  status                     ContentPublishStatus @default(DRAFT)
+  currentDraftRevisionId     String?              @unique @map("current_draft_revision_id") @db.Uuid
+  currentPublishedRevisionId String?              @unique @map("current_published_revision_id") @db.Uuid
+  publishedAt                DateTime?            @map("published_at") @db.Timestamptz(6)
+  archivedAt                 DateTime?            @map("archived_at") @db.Timestamptz(6)
+  createdByAdminId           String?              @map("created_by_admin_id") @db.Uuid
+  updatedByAdminId           String?              @map("updated_by_admin_id") @db.Uuid
+  createdAt                  DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  coverMedia               MediaAsset?              @relation("PackageCoverMedia", fields: [coverMediaId], references: [id], onDelete: Restrict)
+  weekItems                WorkoutPackageWeekItem[]
+  revisions                WorkoutPackageRevision[] @relation("RevisionPackage")
+  currentDraftRevision     WorkoutPackageRevision?  @relation("PackageDraftRevision", fields: [currentDraftRevisionId], references: [id], onDelete: SetNull)
+  currentPublishedRevision WorkoutPackageRevision?  @relation("PackagePublishedRevision", fields: [currentPublishedRevisionId], references: [id], onDelete: SetNull)
+
+  @@index([status, updatedAt])
+  @@index([coverMediaId])
+  @@map("workout_packages")
+}
+
+model WorkoutPackageRevision {
+  id                     String                @id @default(uuid()) @db.Uuid
+  packageId              String                @map("package_id") @db.Uuid
+  revisionNumber         Int                   @map("revision_number")
+  revisionStatus         PackageRevisionStatus @default(DRAFT) @map("revision_status")
+  version                Int                   @default(1)
+  title                  String                @db.VarChar(180)
+  shortDescription       String?               @map("short_description") @db.VarChar(500)
+  description            String?               @db.Text
+  goal                   WorkoutGoal           @default(GENERAL_FITNESS)
+  goalLabel              String?               @map("goal_label") @db.VarChar(160)
+  difficulty             WorkoutDifficulty
+  accessType             PackageAccessType     @default(FREE) @map("access_type")
+  locations              WorkoutLocation[]
+  durationDays           Int                   @map("duration_days")
+  totalWeeks             Int                   @map("total_weeks")
+  estimatedMinutesPerDay Int?                  @map("estimated_minutes_per_day")
+  coverMediaId           String?               @map("cover_media_id") @db.Uuid
+  bannerMediaId          String?               @map("banner_media_id") @db.Uuid
+  isFeatured             Boolean               @default(false) @map("is_featured")
+  publishedAt            DateTime?             @map("published_at") @db.Timestamptz(6)
+  createdByAdminId       String?               @map("created_by_admin_id") @db.Uuid
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  package             WorkoutPackage  @relation("RevisionPackage", fields: [packageId], references: [id], onDelete: Cascade)
+  draftForPackage     WorkoutPackage? @relation("PackageDraftRevision")
+  publishedForPackage WorkoutPackage? @relation("PackagePublishedRevision")
+  coverMedia          MediaAsset?     @relation("PackageRevisionCoverMedia", fields: [coverMediaId], references: [id], onDelete: Restrict)
+  bannerMedia         MediaAsset?     @relation("PackageRevisionBannerMedia", fields: [bannerMediaId], references: [id], onDelete: Restrict)
+
+  categories   WorkoutPackageRevisionCategory[]
+  muscleGroups WorkoutPackageRevisionMuscleGroup[]
+  weeks        WorkoutPackageWeek[]
+  days         WorkoutPackageDay[]
+  dayExercises WorkoutPackageDayExercise[]
+
+  @@unique([packageId, revisionNumber])
+  @@index([packageId, revisionStatus])
+  @@index([accessType, difficulty, goal])
+  @@map("workout_package_revisions")
+}
+
+model WorkoutPackageRevisionCategory {
+  revisionId String @map("revision_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  revision WorkoutPackageRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  category WorkoutCategory        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([revisionId, categoryId])
+  @@index([categoryId])
+  @@map("workout_package_revision_categories")
+}
+
+model WorkoutPackageRevisionMuscleGroup {
+  revisionId    String @map("revision_id") @db.Uuid
+  muscleGroupId String @map("muscle_group_id") @db.Uuid
+
+  revision    WorkoutPackageRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  muscleGroup MuscleGroup            @relation(fields: [muscleGroupId], references: [id], onDelete: Restrict)
+
+  @@id([revisionId, muscleGroupId])
+  @@index([muscleGroupId])
+  @@map("workout_package_revision_muscle_groups")
+}
+
+model WorkoutPackageWeek {
+  id          String  @id @default(uuid()) @db.Uuid
+  revisionId  String  @map("revision_id") @db.Uuid
+  weekNumber  Int     @map("week_number")
+  title       String? @db.VarChar(180)
+  description String? @db.Text
+
+  revision WorkoutPackageRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  days     WorkoutPackageDay[]
+
+  @@unique([revisionId, weekNumber])
+  @@map("workout_package_weeks")
+}
+
+model WorkoutPackageDay {
+  id                       String         @id @default(uuid()) @db.Uuid
+  revisionId               String         @map("revision_id") @db.Uuid
+  weekId                   String         @map("week_id") @db.Uuid
+  weekNumber               Int            @map("week_number")
+  dayOfWeek                Int            @map("day_of_week")
+  overallDayNumber         Int            @map("overall_day_number")
+  dayType                  WorkoutDayType @default(UNCONFIGURED) @map("day_type")
+  title                    String?        @db.VarChar(180)
+  description              String?        @db.Text
+  focusSummary             String?        @map("focus_summary") @db.VarChar(300)
+  estimatedDurationMinutes Int?           @map("estimated_duration_minutes")
+  notes                    String?        @db.Text
+
+  revision  WorkoutPackageRevision      @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  week      WorkoutPackageWeek          @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  exercises WorkoutPackageDayExercise[]
+
+  @@unique([revisionId, overallDayNumber])
+  @@unique([weekId, dayOfWeek])
+  @@index([revisionId, weekNumber, dayOfWeek])
+  @@map("workout_package_days")
+}
+
+model WorkoutPackageDayExercise {
+  id                   String                @id @default(uuid()) @db.Uuid
+  revisionId           String                @map("revision_id") @db.Uuid
+  dayId                String                @map("day_id") @db.Uuid
+  exerciseId           String                @map("exercise_id") @db.Uuid
+  phase                WorkoutPhase          @default(MAIN_WORKOUT)
+  sortOrder            Int                   @map("sort_order")
+  trackingModeOverride ExerciseTrackingMode? @map("tracking_mode_override")
+  sets                 Int?
+  repsMin              Int?                  @map("reps_min")
+  repsMax              Int?                  @map("reps_max")
+  targetWeightKg       Decimal?              @map("target_weight_kg") @db.Decimal(8, 2)
+  durationSeconds      Int?                  @map("duration_seconds")
+  distanceMeters       Decimal?              @map("distance_meters") @db.Decimal(10, 2)
+  restSeconds          Int?                  @map("rest_seconds")
+  tempo                String?               @db.VarChar(40)
+  notes                String?               @db.Text
+  isOptional           Boolean               @default(false) @map("is_optional")
+  exerciseSnapshot     Json?                 @map("exercise_snapshot") @db.JsonB
+
+  revision WorkoutPackageRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  day      WorkoutPackageDay      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  exercise Exercise               @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@unique([dayId, phase, sortOrder])
+  @@index([revisionId])
+  @@index([exerciseId])
+  @@map("workout_package_day_exercises")
+}
+
+model WorkoutDay {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @db.VarChar(160)
+  createdByAdminId String?  @map("created_by_admin_id") @db.Uuid
+  updatedByAdminId String?  @map("updated_by_admin_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  exercises WorkoutDayExercise[]
+  weekDays  WorkoutWeekDay[]
+
+  @@index([updatedAt])
+  @@map("workout_days")
+}
+
+model WorkoutDayExercise {
+  id           String @id @default(uuid()) @db.Uuid
+  workoutDayId String @map("workout_day_id") @db.Uuid
+  exerciseId   String @map("exercise_id") @db.Uuid
+  sortOrder    Int    @map("sort_order")
+
+  workoutDay WorkoutDay @relation(fields: [workoutDayId], references: [id], onDelete: Cascade)
+  exercise   Exercise   @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@unique([workoutDayId, sortOrder])
+  @@index([workoutDayId])
+  @@index([exerciseId])
+  @@map("workout_day_exercises")
+}
+
+model WorkoutWeek {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @db.VarChar(160)
+  createdByAdminId String?  @map("created_by_admin_id") @db.Uuid
+  updatedByAdminId String?  @map("updated_by_admin_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  days         WorkoutWeekDay[]
+  packageItems WorkoutPackageWeekItem[]
+
+  @@index([updatedAt])
+  @@map("workout_weeks")
+}
+
+model WorkoutWeekDay {
+  id            String  @id @default(uuid()) @db.Uuid
+  workoutWeekId String  @map("workout_week_id") @db.Uuid
+  dayPosition   Int     @map("day_position")
+  isRestDay     Boolean @default(false) @map("is_rest_day")
+  workoutDayId  String? @map("workout_day_id") @db.Uuid
+
+  workoutWeek WorkoutWeek @relation(fields: [workoutWeekId], references: [id], onDelete: Cascade)
+  workoutDay  WorkoutDay? @relation(fields: [workoutDayId], references: [id], onDelete: Restrict)
+
+  @@unique([workoutWeekId, dayPosition])
+  @@index([workoutWeekId])
+  @@index([workoutDayId])
+  @@map("workout_week_days")
+}
+
+model WorkoutPackageWeekItem {
+  id               String @id @default(uuid()) @db.Uuid
+  workoutPackageId String @map("workout_package_id") @db.Uuid
+  workoutWeekId    String @map("workout_week_id") @db.Uuid
+  sortOrder        Int    @map("sort_order")
+
+  workoutPackage WorkoutPackage @relation(fields: [workoutPackageId], references: [id], onDelete: Cascade)
+  workoutWeek    WorkoutWeek    @relation(fields: [workoutWeekId], references: [id], onDelete: Restrict)
+
+  @@unique([workoutPackageId, sortOrder])
+  @@index([workoutPackageId])
+  @@index([workoutWeekId])
+  @@map("workout_package_week_items")
+}
+
+model WorkoutAuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  adminUserId String?  @map("admin_user_id") @db.Uuid
+  entityType  String   @map("entity_type") @db.VarChar(64)
+  entityId    String   @map("entity_id") @db.Uuid
+  action      String   @db.VarChar(64)
+  requestId   String?  @map("request_id") @db.VarChar(100)
+  ipAddress   String?  @map("ip_address") @db.VarChar(64)
+  userAgent   String?  @map("user_agent") @db.VarChar(512)
+  metadata    Json?    @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  adminUser AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([adminUserId, createdAt])
+  @@map("workout_audit_logs")
 }

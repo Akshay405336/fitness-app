@@ -24,6 +24,13 @@ export function configureSwagger(app: INestApplication, configService: ConfigSer
     .setVersion(swagger.version)
     .addTag('Health', 'Service liveness and dependency readiness probes')
     .addTag('Admin Authentication', 'Administrator login, token rotation, and session management')
+    .addTag('Workout Categories', 'Workout & exercise taxonomy categories')
+    .addTag('Muscle Groups', 'Target anatomical muscle groups')
+    .addTag('Equipment', 'Exercise equipment master catalog')
+    .addTag('Workout Media', 'Authenticated image and video media asset uploads')
+    .addTag('Exercises', 'Centralized reusable exercise library')
+    .addTag('Workout Packages', 'Program-based workout packages, weeks, days, and builder')
+    .addTag('Workout Catalog', 'Published mobile workout catalog read APIs')
     .addBearerAuth(
       {
         type: 'http',

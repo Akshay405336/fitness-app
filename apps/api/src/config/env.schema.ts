@@ -115,7 +115,8 @@ export const envSchema = z
     REDIS_URL: optionalNonEmptyString,
 
     STORAGE_ENABLED: parseBooleanEnv(false),
-    STORAGE_PROVIDER: z.enum(['s3']).default('s3'),
+    STORAGE_PROVIDER: z.enum(['s3', 'local']).default('s3'),
+    STORAGE_LOCAL_DIR: z.string().trim().min(1).default('.storage'),
     AWS_REGION: optionalNonEmptyString,
     AWS_S3_BUCKET: optionalNonEmptyString,
     AWS_ACCESS_KEY_ID: optionalNonEmptyString,
@@ -234,7 +235,7 @@ export const envSchema = z
       }
     }
 
-    if (data.STORAGE_ENABLED) {
+    if (data.STORAGE_ENABLED && data.STORAGE_PROVIDER === 's3') {
       const requiredStorageFields = [
         ['AWS_REGION', data.AWS_REGION],
         ['AWS_S3_BUCKET', data.AWS_S3_BUCKET],

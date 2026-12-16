@@ -17,6 +17,7 @@ const config: Config = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   testEnvironment: 'node',
+  maxWorkers: 1,
   clearMocks: true,
 };
 

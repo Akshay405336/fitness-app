@@ -25,9 +25,9 @@ export function SidebarNavigation({ groups, showPlannedModules = false }: Sideba
   return (
     <>
       {groups.map((group) => {
-        const visibleItems = showPlannedModules
-          ? group.items
-          : group.items.filter((item) => item.enabled);
+        const visibleItems = group.items.filter(
+          (item) => !item.hidden && (showPlannedModules || item.enabled),
+        );
 
         if (visibleItems.length === 0) {
           return null;

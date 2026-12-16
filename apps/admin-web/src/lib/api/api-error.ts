@@ -59,3 +59,13 @@ export function parseApiError(
     requestId: headerRequestId || undefined,
   });
 }
+
+export function getApiErrorMessage(error: unknown, fallback = 'Something went wrong.'): string {
+  if (error instanceof ApiClientError) {
+    return error.message;
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+}

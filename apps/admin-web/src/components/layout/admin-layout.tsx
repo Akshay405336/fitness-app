@@ -1,7 +1,7 @@
 'use client';
 
 import { type AdminProfile } from '@fitness/contracts';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { type CSSProperties, type ReactNode, useEffect } from 'react';
 
 import {
@@ -18,25 +18,37 @@ import { useUiStore } from '@/stores/ui.store';
 
 import { AppHeader } from './app-header';
 import { AppSidebar } from './app-sidebar';
+import { resolveRouteBreadcrumbs } from './breadcrumbs-resolver';
 import { type BreadcrumbNode } from './page-breadcrumbs';
 
 interface AdminLayoutProps {
   children: ReactNode;
   breadcrumbs?: BreadcrumbNode[];
   admin?: AdminProfile | null;
+  defaultSidebarOpen?: boolean;
   onLogout?: () => void;
   isLoggingOut?: boolean;
 }
 
 export function AdminLayout({
   children,
-  breadcrumbs = [],
+  breadcrumbs,
   admin,
+  defaultSidebarOpen = true,
   onLogout,
   isLoggingOut = false,
 }: AdminLayoutProps) {
+  const pathname = usePathname();
   const router = useRouter();
-  const { commandOpen, setCommandOpen } = useUiStore();
+  const { commandOpen, setCommandOpen, breadcrumbsOverride, breadcrumbsOverridePath } =
+    useUiStore();
+
+  const effectiveBreadcrumbs =
+    breadcrumbs && breadcrumbs.length > 0
+      ? breadcrumbs
+      : breadcrumbsOverridePath === pathname && breadcrumbsOverride
+        ? breadcrumbsOverride
+        : resolveRouteBreadcrumbs(pathname);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -52,7 +64,8 @@ export function AdminLayout({
 
   return (
     <SidebarProvider
-      className="overflow-x-clip"
+      defaultOpen={defaultSidebarOpen}
+      className="min-h-svh w-full overflow-x-hidden"
       style={
         {
           '--sidebar-width': '250px',
@@ -61,14 +74,14 @@ export function AdminLayout({
       }
     >
       <AppSidebar admin={admin} />
-      <SidebarInset className="min-w-0 overflow-x-clip bg-background">
+      <SidebarInset className="min-w-0 flex-1 overflow-x-hidden bg-background">
         <AppHeader
-          breadcrumbs={breadcrumbs}
+          breadcrumbs={effectiveBreadcrumbs}
           admin={admin}
           onLogout={onLogout}
           isLoggingOut={isLoggingOut}
         />
-        <div className="min-w-0 flex-1">{children}</div>
+        <main className="min-w-0 flex-1 overflow-x-hidden">{children}</main>
       </SidebarInset>
 
       <CommandDialog open={commandOpen} onOpenChange={setCommandOpen}>

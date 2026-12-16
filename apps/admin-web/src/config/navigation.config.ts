@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  CalendarRange,
   ClipboardList,
   Droplets,
   Dumbbell,
@@ -33,6 +34,7 @@ export interface NavigationItem {
   href: string;
   icon: LucideIcon;
   enabled: boolean;
+  hidden?: boolean;
   badge?: string;
 }
 
@@ -96,25 +98,55 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
     items: [
       {
         id: 'exercise-categories',
-        label: 'Exercise Categories',
+        label: 'Workout Categories',
         href: ROUTES.EXERCISE_CATEGORIES,
         icon: FolderTree,
-        enabled: false,
+        enabled: true,
+        hidden: true,
       },
       {
         id: 'muscle-groups',
         label: 'Muscle Groups',
         href: ROUTES.MUSCLE_GROUPS,
         icon: Flame,
-        enabled: false,
+        enabled: true,
+        hidden: true,
       },
-      { id: 'equipment', label: 'Equipment', href: ROUTES.EQUIPMENT, icon: Wrench, enabled: false },
+      {
+        id: 'equipment',
+        label: 'Equipment',
+        href: ROUTES.EQUIPMENT,
+        icon: Wrench,
+        enabled: true,
+        hidden: true,
+      },
       {
         id: 'exercise-library',
         label: 'Exercise Library',
         href: ROUTES.EXERCISES,
         icon: Dumbbell,
-        enabled: false,
+        enabled: true,
+      },
+      {
+        id: 'workout-days',
+        label: 'Workout Days',
+        href: ROUTES.WORKOUT_DAYS,
+        icon: ClipboardList,
+        enabled: true,
+      },
+      {
+        id: 'workout-weeks',
+        label: 'Workout Weeks',
+        href: ROUTES.WORKOUT_WEEKS,
+        icon: CalendarRange,
+        enabled: true,
+      },
+      {
+        id: 'workout-packages',
+        label: 'Workout Packages',
+        href: ROUTES.WORKOUT_PACKAGES,
+        icon: CalendarDays,
+        enabled: true,
       },
       {
         id: 'workout-templates',
