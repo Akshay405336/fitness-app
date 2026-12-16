@@ -188,13 +188,14 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
         href: ROUTES.FOOD_CATEGORIES,
         icon: FolderTree,
         enabled: false,
+        hidden: true,
       },
       {
         id: 'nutrient-types',
-        label: 'Nutrient Types',
+        label: 'Nutrients',
         href: ROUTES.NUTRIENT_TYPES,
         icon: Sparkles,
-        enabled: false,
+        enabled: true,
       },
       {
         id: 'serving-units',
@@ -202,13 +203,14 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
         href: ROUTES.SERVING_UNITS,
         icon: Scale,
         enabled: false,
+        hidden: true,
       },
       {
         id: 'food-library',
         label: 'Food Library',
         href: ROUTES.FOOD_LIBRARY,
         icon: Apple,
-        enabled: false,
+        enabled: true,
       },
       {
         id: 'food-requests',
@@ -216,6 +218,7 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
         href: ROUTES.FOOD_REQUESTS,
         icon: FileCheck,
         enabled: false,
+        hidden: true,
       },
       {
         id: 'nutrition-records',
@@ -223,6 +226,7 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
         href: ROUTES.NUTRITION_RECORDS,
         icon: Utensils,
         enabled: false,
+        hidden: true,
       },
     ],
   },

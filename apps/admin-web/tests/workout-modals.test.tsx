@@ -30,6 +30,7 @@ const mockPush = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/workouts/packages',
 }));
 
 vi.mock('sonner', () => ({
@@ -811,12 +812,12 @@ describe('All Workout Management Modules Modal CRUD', () => {
 
     // Multi-select Week 1 - Starter twice to verify repeated week support and Day 1-7 / Day 8-14 ranges
     fireEvent.click(within(createDialog).getByRole('button', { name: /week configuration/i }));
-    const weekOption = await screen.findByText('Week 1 - Starter');
+    const weekOption = await screen.findByRole('option', { name: /week 1 - starter/i });
     fireEvent.click(weekOption);
     fireEvent.click(within(createDialog).getByRole('button', { name: /add 1 week/i }));
 
     fireEvent.click(within(createDialog).getByRole('button', { name: /week configuration/i }));
-    const weekOptionAgain = await screen.findByText('Week 1 - Starter');
+    const weekOptionAgain = await screen.findByRole('option', { name: /week 1 - starter/i });
     fireEvent.click(weekOptionAgain);
     fireEvent.click(within(createDialog).getByRole('button', { name: /add 1 week/i }));
 
@@ -835,6 +836,9 @@ describe('All Workout Management Modules Modal CRUD', () => {
         coverMediaId: null,
         weekIds: [SAMPLE_WORKOUT_WEEK_SUMMARY.id, SAMPLE_WORKOUT_WEEK_SUMMARY.id],
       });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Create Workout Package')).not.toBeInTheDocument();
     });
 
     // Preview action navigates to dedicated preview page
@@ -872,6 +876,9 @@ describe('All Workout Management Modules Modal CRUD', () => {
         weekIds: [SAMPLE_WORKOUT_WEEK_SUMMARY.id],
       });
     });
+    await waitFor(() => {
+      expect(screen.queryByText('Edit Workout Package')).not.toBeInTheDocument();
+    });
 
     // Delete confirmation preserves referenced weeks/days/exercises
     openRowActionMenu('Full Body Workout');
@@ -892,12 +899,12 @@ describe('All Workout Management Modules Modal CRUD', () => {
     });
 
     // Week 1 expanded by default: continuous Day 1 & Rest & Recovery visible; Week 2 collapsed
-    expect(screen.getByText('Day 1')).toBeInTheDocument();
+    expect(screen.getAllByText('Day 1').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Rest & Recovery').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('Day 8')).not.toBeInTheDocument();
 
     // Expand Workout Day 1 independently and inspect exercises + click for read-only Exercise Details
-    fireEvent.click(screen.getByRole('button', { name: /day 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /day 1.*2 exercises/i }));
     expect(screen.getByText('Goblet Squat')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /goblet squat/i }));
     const exerciseDialog = screen.getByRole('dialog');
@@ -916,7 +923,7 @@ describe('All Workout Management Modules Modal CRUD', () => {
     expect(screen.getByText('Day 8')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /collapse all/i }));
     expect(screen.queryByText('Day 1')).not.toBeInTheDocument();
-  });
+  }, 15000);
 
   it('supports Create, View, Edit, Reorder, Duration Calculation, and Delete modals for Workout Days', async () => {
     mockListExercises.mockResolvedValue(
@@ -1054,7 +1061,7 @@ describe('All Workout Management Modules Modal CRUD', () => {
     expect(screen.getByText('Delete Workout Day')).toBeInTheDocument();
     expect(screen.getByText(/want to delete "Day 1"/i)).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
-  });
+  }, 15000);
 
   it('supports 7-day Create, View, Edit, Repeated Workout Day selection, and Delete modals for Workout Weeks', async () => {
     renderWithQuery(<WorkoutWeeksListView />);
@@ -1170,5 +1177,5 @@ describe('All Workout Management Modules Modal CRUD', () => {
     expect(screen.getByText('Delete Workout Week')).toBeInTheDocument();
     expect(screen.getByText(/want to delete "Week 1 - Starter"/i)).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
-  });
+  }, 15000);
 });

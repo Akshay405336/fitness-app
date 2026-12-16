@@ -40,6 +40,16 @@ const STATIC_ROUTE_BREADCRUMBS: Record<string, BreadcrumbNode[]> = {
     { label: 'Workout Management' },
     { label: 'Workout Packages' },
   ],
+  [ROUTES.NUTRIENT_TYPES]: [
+    { label: 'Dashboard', href: ROUTES.DASHBOARD },
+    { label: 'Nutrition Management' },
+    { label: 'Nutrients' },
+  ],
+  [ROUTES.FOOD_LIBRARY]: [
+    { label: 'Dashboard', href: ROUTES.DASHBOARD },
+    { label: 'Nutrition Management' },
+    { label: 'Food Library' },
+  ],
 };
 
 function humanizeSegment(segment: string): string {
